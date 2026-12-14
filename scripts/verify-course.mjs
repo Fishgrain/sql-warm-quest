@@ -3,7 +3,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { allChallenges, seedSql } from "../lib/course.ts";
+import { allChallenges, seedSql } from "../lib/course-labs.ts";
 import { transpileTsql, validateTsql2019 } from "../lib/sql-engine.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,5 +70,5 @@ if (validateTsql2019("SELECT TOP (1) * FROM Goods ORDER BY GoodsNO;")) {
   throw new Error("兼容层错误拒绝了合法 TOP 语句");
 }
 
-if (checked !== 30) throw new Error(`关卡数量应为 30，当前为 ${checked}`);
+if (checked !== 49) throw new Error(`关卡数量应为 49，当前为 ${checked}`);
 console.log(`Course verification passed: ${checked} challenges.`);
