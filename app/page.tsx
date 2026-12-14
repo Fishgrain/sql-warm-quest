@@ -11,15 +11,26 @@ import {
 import { allChallenges, modules, tableColumns, type Challenge } from "@/lib/course-labs";
 import { getTablePreview, runChallenge, TSQL_COMPATIBILITY, type QueryResult, type RunOutcome } from "@/lib/sql-engine";
 
-type ProgressState = { completed: string[]; attempts: Record<string, number>; lastChallenge?: string };
+type ProgressState = { completed: string[]; attempts: Record<string, number>; favorites: string[]; lastChallenge?: string };
 const STORAGE_KEY = "sql-warm-quest-progress-v2";
-const emptyProgress: ProgressState = { completed: [], attempts: {} };
+const emptyProgress: ProgressState = { completed: [], attempts: {}, favorites: [] };
 
 function useProgress() {
   const [progress, setProgress] = useState<ProgressState>(emptyProgress);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) setProgress(JSON.parse(saved)); }
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<ProgressState>;
+        setProgress({
+          completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+          attempts: parsed.attempts ?? {},
+          favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+          lastChallenge: parsed.lastChallenge,
+        });
+      }
+    }
     catch { setProgress(emptyProgress); }
     setReady(true);
   }, []);
@@ -37,7 +48,9 @@ export default function Home() {
     setProgress((value) => ({ ...value, lastChallenge: id }));
   };
   const resetProgress = () => {
-    if (window.confirm("确定清空全部学习进度吗？课程内容不会被删除。")) setProgress(emptyProgress);
+    if (window.confirm("确定清空学习进度吗？已收藏的题目会保留。")) {
+      setProgress((value) => ({ ...emptyProgress, favorites: value.favorites }));
+    }
   };
 
   return (
@@ -73,6 +86,9 @@ function Dashboard({ progress, onOpen, onReset }: { progress: ProgressState; onO
   const completed = new Set(progress.completed);
   const next = allChallenges.find((item) => !completed.has(item.id)) ?? allChallenges.at(-1)!;
   const percent = Math.round((completed.size / allChallenges.length) * 100);
+  const favorites = progress.favorites
+    .map((id) => allChallenges.find((item) => item.id === id))
+    .filter((item): item is Challenge => Boolean(item));
 
   return (
     <main>
@@ -116,6 +132,29 @@ function Dashboard({ progress, onOpen, onReset }: { progress: ProgressState; onO
         </div>
       </section>
 
+      <section className="favorites-section" aria-labelledby="favorites-title">
+        <div className="section-heading">
+          <div><span className="section-kicker">MY FAVORITES</span><h2 id="favorites-title">收藏名录</h2></div>
+          <span className="favorites-count"><Heart size={15} fill="currentColor" /> {favorites.length} 道题</span>
+        </div>
+        {favorites.length ? (
+          <div className="favorites-grid">
+            {favorites.map((item) => {
+              const module = modules.find((entry) => entry.id === item.moduleId)!;
+              return (
+                <article className="favorite-card" key={item.id}>
+                  <span className="favorite-heart"><Heart size={17} fill="currentColor" /></span>
+                  <div><small>{module.number} · {module.title}</small><h3>{item.title}</h3><p>{item.concept}</p></div>
+                  <button className="secondary-button" onClick={() => onOpen(item.id)}>再次练习 <ArrowRight size={16} /></button>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="favorites-empty"><Heart size={24} /><div><b>还没有收藏题目</b><p>进入任意关卡，点击题目右上角的“收藏本题”，它就会出现在这里。</p></div></div>
+        )}
+      </section>
+
       <section className="continue-card">
         <div className="continue-icon"><BookOpen size={24} /></div>
         <div><span>下一站</span><h3>{next.title}</h3><p>{next.concept}</p></div>
@@ -138,6 +177,7 @@ function LessonWorkspace({ challengeId, progress, setProgress, onOpen, onHome }:
   const [previews, setPreviews] = useState<Record<string, QueryResult>>({});
   const attempts = progress.attempts[challenge.id] ?? 0;
   const solved = progress.completed.includes(challenge.id);
+  const favorite = progress.favorites.includes(challenge.id);
 
   useEffect(() => {
     setCode(challenge.starter); setOutcome(null); setActiveTable(challenge.tables[0]);
@@ -158,6 +198,14 @@ function LessonWorkspace({ challengeId, progress, setProgress, onOpen, onHome }:
     } finally { setRunning(false); }
   };
   const reset = () => { setCode(challenge.starter); setOutcome(null); };
+  const toggleFavorite = () => {
+    setProgress((value) => ({
+      ...value,
+      favorites: value.favorites.includes(challenge.id)
+        ? value.favorites.filter((id) => id !== challenge.id)
+        : [...value.favorites, challenge.id],
+    }));
+  };
   const hintCount = Math.min(Math.max(attempts, 1), 3);
   const currentModule = modules.find((module) => module.id === challenge.moduleId)!;
 
@@ -185,7 +233,12 @@ function LessonWorkspace({ challengeId, progress, setProgress, onOpen, onHome }:
         <div className="lesson-breadcrumb"><span>{currentModule.number} · {currentModule.title}</span><span>第 {currentModule.challenges.indexOf(challenge) + 1} 关 / {currentModule.challenges.length}</span></div>
         <div className="lesson-title-row">
           <div><span className={`mode-badge ${challenge.mode}`}><TerminalSquare size={14} /> {challenge.eyebrow}</span><h1>{challenge.title}</h1><p>{challenge.concept}</p></div>
-          {solved && <span className="solved-stamp"><Check size={17} /> 已通过</span>}
+          <div className="lesson-title-actions">
+            <button className={`favorite-button ${favorite ? "active" : ""}`} aria-pressed={favorite} onClick={toggleFavorite}>
+              <Heart size={17} fill={favorite ? "currentColor" : "none"} /> {favorite ? "已收藏" : "收藏本题"}
+            </button>
+            {solved && <span className="solved-stamp"><Check size={17} /> 已通过</span>}
+          </div>
         </div>
 
         <div className={`engine-disclosure ${challenge.mode}`}>
