@@ -1,4 +1,4 @@
-import { seedSql, type Challenge, type Requirement } from "./course.ts";
+import { seedSql, type Challenge, type Requirement } from "./course-labs.ts";
 
 type ExecResult = { columns: string[]; values: unknown[][] };
 type Database = {
@@ -160,6 +160,8 @@ export function transpileTsql(source: string) {
     .replace(/\bYEAR\s*\(\s*([A-Za-z_][\w.]*)\s*\)/gi, "CAST(strftime('%Y', $1) AS INTEGER)")
     .replace(/\bMONTH\s*\(\s*([A-Za-z_][\w.]*)\s*\)/gi, "CAST(strftime('%m', $1) AS INTEGER)")
     .replace(/\bDAY\s*\(\s*([A-Za-z_][\w.]*)\s*\)/gi, "CAST(strftime('%d', $1) AS INTEGER)")
+    .replace(/DATEADD\s*\(\s*MONTH\s*,\s*([A-Za-z_][\w.]*)\s*,\s*([A-Za-z_][\w.]*)\s*\)/gi, "date($2, '+' || $1 || ' months')")
+    .replace(/DATEADD\s*\(\s*DAY\s*,\s*(-?\d+)\s*,\s*('[^']*')\s*\)/gi, "date($2, '$1 days')")
     .replace(/\bNONCLUSTERED\s+/gi, "");
 
   sql = sql
