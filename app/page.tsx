@@ -8,11 +8,11 @@ import {
   Database, Heart, Home as HomeIcon, Lightbulb, Play, RotateCcw, Send,
   Sparkles, Table2, TerminalSquare, Trophy,
 } from "lucide-react";
-import { allChallenges, modules, tableColumns, type Challenge } from "@/lib/course";
+import { allChallenges, modules, tableColumns, type Challenge } from "@/lib/course-labs";
 import { getTablePreview, runChallenge, TSQL_COMPATIBILITY, type QueryResult, type RunOutcome } from "@/lib/sql-engine";
 
 type ProgressState = { completed: string[]; attempts: Record<string, number>; lastChallenge?: string };
-const STORAGE_KEY = "sql-warm-quest-progress-v1";
+const STORAGE_KEY = "sql-warm-quest-progress-v2";
 const emptyProgress: ProgressState = { completed: [], attempts: {} };
 
 function useProgress() {
@@ -63,7 +63,7 @@ function Header({ screen, completed, onHome }: { screen: string; completed: numb
       </button>
       <nav className="topnav" aria-label="主导航">
         <button className={screen === "home" ? "active" : ""} onClick={onHome}><HomeIcon size={16} />学习地图</button>
-        <span className="top-stat"><Trophy size={16} /> 已完成 {completed}/30</span>
+        <span className="top-stat"><Trophy size={16} /> 已完成 {completed}/{allChallenges.length}</span>
       </nav>
     </header>
   );
@@ -78,7 +78,7 @@ function Dashboard({ progress, onOpen, onReset }: { progress: ProgressState; onO
     <main>
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow"><Sparkles size={15} /> 零基础 · 30 个温暖小台阶</span>
+          <span className="eyebrow"><Sparkles size={15} /> 零基础 · {allChallenges.length} 个温暖小台阶</span>
           <h1>写下第一条 SQL，<br /><em>让数据回答你。</em></h1>
           <p>从表和字段出发，走过查询、视图、更新与 T-SQL。执行题使用 SQL Server 2019 教学兼容语法，并在浏览器 WASM 沙盒中运行。</p>
           <div className="hero-actions">
@@ -97,7 +97,7 @@ function Dashboard({ progress, onOpen, onReset }: { progress: ProgressState; onO
 
       <section className="dashboard-section">
         <div className="section-heading">
-          <div><span className="section-kicker">LEARNING PATH</span><h2>五章学习路线</h2></div>
+          <div><span className="section-kicker">LEARNING PATH</span><h2>实验二至实验五 · 四章闯关路线</h2></div>
           {completed.size > 0 && <button className="text-button" onClick={onReset}><RotateCcw size={15} /> 清空进度</button>}
         </div>
         <div className="module-grid">
@@ -165,7 +165,7 @@ function LessonWorkspace({ challengeId, progress, setProgress, onOpen, onHome }:
     <main className="workspace-shell">
       <aside className="course-sidebar">
         <button className="back-home" onClick={onHome}><ArrowLeft size={16} /> 返回学习地图</button>
-        <div className="side-progress"><span>总体进度</span><b>{progress.completed.length}/30</b><div><i style={{ width: `${progress.completed.length / 30 * 100}%` }} /></div></div>
+        <div className="side-progress"><span>总体进度</span><b>{progress.completed.length}/{allChallenges.length}</b><div><i style={{ width: `${progress.completed.length / allChallenges.length * 100}%` }} /></div></div>
         <div className="side-modules">
           {modules.map((module) => (
             <section key={module.id} className={module.id === challenge.moduleId ? "current" : ""}>
